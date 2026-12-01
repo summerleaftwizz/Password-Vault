@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Сейф паролей</title>
+<script>
+(function () {
+  try {
+    var root = document.documentElement;
+    var setting = localStorage.getItem('vault-theme') || 'system';
+    var dark = setting === 'dark' || (setting === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    root.dataset.theme = dark ? 'dark' : 'light';
+    root.dataset.themeSetting = setting;
+
+    var accent = (localStorage.getItem('vault-accent-color') || '#007AFF').toUpperCase();
+    var accents = {
+      '#007AFF': ['theme-accent-blue','#0066D6','rgba(0,122,255,0.10)','#2B8CFF','rgba(0,122,255,0.16)'],
+      '#34C759': ['theme-accent-green','#2DB84F','rgba(52,199,89,0.12)','#4CD964','rgba(52,199,89,0.18)'],
+      '#FF9500': ['theme-accent-orange','#E08600','rgba(255,149,0,0.12)','#FFAA33','rgba(255,149,0,0.18)'],
+      '#AF52DE': ['theme-accent-purple','#9942C7','rgba(175,82,222,0.12)','#C46AEF','rgba(175,82,222,0.18)'],
+      '#FF2D55': ['theme-accent-pink','#E02649','rgba(255,45,85,0.12)','#FF5C7A','rgba(255,45,85,0.18)'],
+      '#FF3B30': ['theme-accent-red','#E0342B','rgba(255,59,48,0.12)','#FF6961','rgba(255,59,48,0.18)'],
+      '#00C7BE': ['theme-accent-teal','#00B0A8','rgba(0,199,190,0.12)','#2DD4CC','rgba(0,199,190,0.18)'],
+      '#5856D6': ['theme-accent-indigo','#4A48C4','rgba(88,86,214,0.12)','#7A78E0','rgba(88,86,214,0.18)']
+    };
+    var meta = accents[accent] || accents['#007AFF'];
+    root.classList.add(meta[0]);
+    root.style.setProperty('--accent-color', accent in accents ? accent : '#007AFF');
+    root.style.setProperty('--accent', accent in accents ? accent : '#007AFF');
+    root.style.setProperty('--accent-hover', dark ? meta[3] : meta[1]);
+    root.style.setProperty('--accent-soft', dark ? meta[4] : meta[2]);
+
+    root.classList.remove('compact-ui', 'large-font', 'sharp-cards');
+    try { localStorage.removeItem('vault-compact-mode'); localStorage.removeItem('vault-font-size'); localStorage.removeItem('vault-card-radius'); } catch (e) {}
+  } catch (err) {}
+})();
+</script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<svg class="sprite" aria-hidden="true">
+  <defs>
+    <symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="4" y="10.5" width="16" height="10.5" rx="2"></rect><path d="M8 10.5V7a4 4 0 0 1 8 0v3.5"></path>
+    </symbol>
+    <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="11" cy="11" r="7"></circle><line x1="20.5" y1="20.5" x2="16.2" y2="16.2"></line>
+    </symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line>
+    </symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="9" y="9" width="12" height="12" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+    </symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M2 12s3.8-7 10-7 10 7 10 7-3.8 7-10 7S2 12 2 12z"></path><circle cx="12" cy="12" r="3"></circle>
+    </symbol>
+    <symbol id="i-eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M17.9 17.9A10.8 10.8 0 0 1 12 20c-6.2 0-10-8-10-8a19 19 0 0 1 5.1-5.9M9.8 4.2A10.6 10.6 0 0 1 12 4c6.2 0 10 8 10 8a19.5 19.5 0 0 1-2.2 3.2m-6.6-1.1a3 3 0 0 1-4.3-4.3"></path>
+      <line x1="2" y1="2" x2="22" y2="22"></line>
+    </symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+    </symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.12 2.12 0 0 1 3 3L12 15l-4 1 1-4z"></path>
+    </symbol>
+    <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+      <polyline points="20 6 9 17 4 12"></polyline>
+    </symbol>
+    <symbol id="i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line>
+    </symbol>
+    <symbol id="i-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line>
+    </symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line>
+    </symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+    </symbol>
+    <symbol id="i-key" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M21 2l-2 2"></path><path d="M15.4 9.6l3 3"></path><path d="M12.6 12.4L22 3"></path>
+      <path d="M18.4 8.6L21 11.2"></path><circle cx="7.5" cy="15.5" r="4.5"></circle><path d="M10.7 12.3L4 19l1.5 1.5"></path>
+    </symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line>
+    </symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="3"></circle>
+      <path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.88-.34 1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.11-1.55 1.7 1.7 0 0 0-1.88.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.88 1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.55-1.11 1.7 1.7 0 0 0-.34-1.88l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.88.34H9a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.55 1.7 1.7 0 0 0 1.88-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.88V9a1.7 1.7 0 0 0 1.55 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.55 1z"></path>
+    </symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="9"></circle><polyline points="12 7 12 12 15.5 14"></polyline>
+    </symbol>
+    <symbol id="i-tag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L2 12V2h10l8.6 8.6a2 2 0 0 1 0 2.8z"></path><line x1="7" y1="7" x2="7.01" y2="7"></line>
+    </symbol>
+    <symbol id="i-grip" viewBox="0 0 24 24" fill="currentColor">
+      <circle cx="9" cy="6" r="1.4"></circle><circle cx="15" cy="6" r="1.4"></circle>
+      <circle cx="9" cy="12" r="1.4"></circle><circle cx="15" cy="12" r="1.4"></circle>
+      <circle cx="9" cy="18" r="1.4"></circle><circle cx="15" cy="18" r="1.4"></circle>
+    </symbol>
+    <symbol id="i-logout" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line>
+    </symbol>
+    <symbol id="i-info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="11"></line><line x1="12" y1="8" x2="12.01" y2="8"></line>
+    </symbol>
+    <symbol id="i-file" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline>
+    </symbol>
+  </defs>
+</svg>
+
+<!-- ================= ЭКРАН БЛОКИРОВКИ ================= -->
+<div class="lock-screen" id="lockScreen">
+  <div class="lock-panel">
+    <div class="lock-logo"><svg class="ic"><use href="#i-lock"/></svg></div>
+    <h1 class="lock-title" id="lockTitle">Сейф</h1>
+    <p class="lock-sub" id="lockSub">Локальное хранилище паролей</p>
+
+    <div id="setupView" hidden>
+      <form class="lock-form" id="setupForm" novalidate>
+        <label class="field">
+          <span class="field-label">Мастер-пароль</span>
+          <input class="input" id="setupPassword" type="password" placeholder="Минимум 8 символов" autocomplete="new-password">
+          <div class="caps-hint" id="setupCapsHint" hidden>Caps Lock включён</div>
+        </label>
+        <label class="field">
+          <span class="field-label">Повторите мастер-пароль</span>
+          <input class="input" id="setupPassword2" type="password" placeholder="Ещё раз" autocomplete="new-password">
+          <div class="caps-hint" id="setupCapsHint2" hidden>Caps Lock включён</div>
+        </label>
+        <div class="lock-note" id="legacyNote" hidden>
+          Найдены записи предыдущей версии. Они будут перенесены в зашифрованный сейф, старый файл сохранится как резервная копия.
+        </div>
+        <div class="form-error" id="setupError" role="alert"></div>
+        <button type="submit" class="btn-primary btn-block" id="setupSubmit">Создать сейф</button>
+        <p class="lock-hint">Мастер-пароль нельзя восстановить. Запишите его в надёжном месте.</p>
+      </form>
+    </div>
+
+    <div id="unlockView" hidden>
+      <form class="lock-form" id="pinForm" novalidate hidden>
+        <label class="field">
+          <span class="field-label">PIN-код</span>
+          <input class="input pin-input" id="pinInput" type="password" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="••••">
+        </label>
+        <div class="form-error" id="pinError" role="alert"></div>
+        <button type="submit" class="btn-primary btn-block" id="pinSubmit">Войти</button>
+        <div class="lock-links">
+          <button type="button" class="link-btn" id="pinHintBtn">Подсказка</button>
+          <button type="button" class="link-btn" id="toMasterBtn">Ввести мастер-пароль</button>
+        </div>
+        <div class="pin-hint" id="pinHint" hidden></div>
+      </form>
+
+      <form class="lock-form" id="masterForm" novalidate hidden>
+        <label class="field">
+          <span class="field-label">Мастер-пароль</span>
+          <input class="input" id="masterPassword" type="password" placeholder="Введите мастер-пароль" autocomplete="current-password">
+          <div class="caps-hint" id="masterCapsHint" hidden>Caps Lock включён</div>
+        </label>
+        <div class="form-error" id="masterError" role="alert"></div>
+        <button type="submit" class="btn-primary btn-block" id="masterSubmit">Разблокировать</button>
+        <button type="button" class="link-btn center" id="toPinBtn" hidden>Войти по PIN</button>
+      </form>
+    </div>
+  </div>
+  <div class="lock-foot">Данные хранятся только на этом компьютере</div>
+</div>
+
+<!-- ================= ПРИЛОЖЕНИЕ ================= -->
+<div class="app" id="appShell" hidden>
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-logo"><svg class="ic"><use href="#i-lock"/></svg></div>
+      <div class="brand-name">Сейф</div>
+    </div>
+
+    <div class="search side-search">
+      <svg class="ic search-ic"><use href="#i-search"/></svg>
+      <input id="categorySearch" type="text" placeholder="Поиск категории" autocomplete="off" spellcheck="false">
+    </div>
+
+    <div class="side-head">
+      <span class="section-label">Категории</span>
+      <button class="icon-btn" id="addCategoryBtn" title="Новая категория"><svg class="ic"><use href="#i-plus"/></svg></button>
+    </div>
+    <nav class="category-list" id="categoryList"></nav>
+    <button class="side-btn side-btn-edit-cats" id="editCategoriesBtn" type="button">
+      <svg class="ic"><use href="#i-edit"/></svg>
+      <span id="editCategoriesBtnText">Изменить категории</span>
+    </button>
+
+    <div class="side-footer">
+      <div class="stat" id="statText">—</div>
+      <div class="side-actions">
+        <button class="side-btn" id="settingsBtn"><svg class="ic"><use href="#i-settings"/></svg> Настройки</button>
+        <button class="side-btn" id="lockBtn"><svg class="ic"><use href="#i-logout"/></svg> Заблокировать</button>
+      </div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="main-head">
+      <div class="head-left">
+        <div class="head-mark" id="headMark">?</div>
+        <div class="head-titles">
+          <h1 id="headName">Добро пожаловать</h1>
+          <div class="head-meta" id="headMeta">Создайте категорию, чтобы начать</div>
+        </div>
+      </div>
+      <div class="head-right">
+        <div class="search search-main">
+          <svg class="ic search-ic"><use href="#i-search"/></svg>
+          <input id="entrySearch" type="text" placeholder="Поиск записей" autocomplete="off" spellcheck="false">
+        </div>
+        <button class="btn-primary" id="addEntryBtn"><svg class="ic"><use href="#i-plus"/></svg> Добавить</button>
+      </div>
+    </header>
+
+    <div class="tag-bar" id="tagBar" hidden></div>
+
+    <div class="entry-list" id="entryList"></div>
+
+    <div class="empty" id="emptyState" hidden>
+      <div class="empty-icon"><svg class="ic"><use href="#i-shield"/></svg></div>
+      <div class="empty-title" id="emptyTitle">Пусто</div>
+      <div class="empty-sub" id="emptySub">Здесь появятся ваши записи</div>
+      <button class="btn-primary" id="emptyBtn">Добавить запись</button>
+    </div>
+  </main>
+</div>
+
+<!-- ================= МОДАЛКА: КАТЕГОРИЯ ================= -->
+<div class="backdrop" id="categoryModal">
+  <div class="modal modal-sm">
+    <div class="modal-head">
+      <h2 id="categoryModalTitle">Новая категория</h2>
+      <button class="icon-btn" data-close title="Закрыть"><svg class="ic"><use href="#i-x"/></svg></button>
+    </div>
+    <form class="form" id="categoryForm" novalidate>
+      <label class="field">
+        <span class="field-label">Название</span>
+        <input class="input" id="fCategoryName" type="text" placeholder="Например, Gmail или Работа" autocomplete="off" spellcheck="false" maxlength="60">
+      </label>
+      <div class="field">
+        <span class="field-label">Цвет</span>
+        <div class="color-grid" id="categoryColors"></div>
+      </div>
+      <div class="field">
+        <span class="field-label">Иконка</span>
+        <div class="icon-grid" id="categoryIcons"></div>
+      </div>
+      <div class="form-error" id="categoryError" role="alert"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn-secondary" data-close>Отмена</button>
+        <button type="submit" class="btn-primary">Сохранить</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ================= МОДАЛКА: ЗАПИСЬ ================= -->
+<div class="backdrop" id="entryModal">
+  <div class="modal modal-lg">
+    <div class="modal-head">
+      <h2 id="entryModalTitle">Новая запись</h2>
+      <button class="icon-btn" data-close title="Закрыть"><svg class="ic"><use href="#i-x"/></svg></button>
+    </div>
+
+    <form class="form" id="entryForm" novalidate>
+      <div class="form-grid">
+        <label class="field">
+          <span class="field-label">Категория</span>
+          <select class="input" id="fCategory"></select>
+        </label>
+        <label class="field">
+          <span class="field-label">Сервис</span>
+          <div class="service-input">
+            <span class="service-mini" id="fServiceIcon"></span>
+            <input class="input" id="fService" type="text" placeholder="Gmail, Telegram, Steam…" autocomplete="off" spellcheck="false" maxlength="160">
+          </div>
+        </label>
+      </div>
+
+      <label class="field">
+        <span class="field-label">Логин или почта</span>
+        <input class="input" id="fLogin" type="text" placeholder="user@example.com" autocomplete="off" spellcheck="false" maxlength="320">
+      </label>
+
+      <div class="field">
+        <span class="field-label">Пароль</span>
+        <div class="input-wrap">
+          <input class="input" id="fPassword" type="password" placeholder="Введите или сгенерируйте пароль" autocomplete="new-password" spellcheck="false" maxlength="1024">
+          <div class="input-tools">
+            <button type="button" class="icon-btn" id="fReveal" title="Показать пароль"><svg class="ic"><use href="#i-eye"/></svg></button>
+            <button type="button" class="btn-small" id="fGenerate"><svg class="ic"><use href="#i-key"/></svg> Генератор</button>
+          </div>
+        </div>
+
+        <div class="strength" id="strengthPanel">
+          <div class="strength-head">
+            <div class="strength-bars" id="strengthBars"><i></i><i></i><i></i><i></i></div>
+            <span class="strength-score" id="strengthScore">Оценка 0/4</span>
+          </div>
+          <div class="strength-meta">
+            <span class="strength-label" id="strengthLabel">Пароль не задан</span>
+            <span class="strength-time" id="strengthTime"></span>
+          </div>
+          <div class="strength-warning" id="strengthWarning" hidden></div>
+          <ul class="strength-tips" id="strengthTips"></ul>
+        </div>
+      </div>
+
+      <label class="field">
+        <span class="field-label">Заметка <em>необязательно</em></span>
+        <textarea class="input" id="fNote" rows="2" placeholder="Секретный вопрос, дополнительная информация" maxlength="4000"></textarea>
+      </label>
+
+      <div class="field">
+        <span class="field-label">Теги</span>
+        <div class="tag-picker" id="entryTags"></div>
+      </div>
+
+      <div class="form-error" id="entryError" role="alert"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn-secondary" data-close>Отмена</button>
+        <button type="submit" class="btn-primary">Сохранить</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ================= МОДАЛКА: ТЕГ ================= -->
+<div class="backdrop" id="tagModal">
+  <div class="modal modal-sm">
+    <div class="modal-head">
+      <h2 id="tagModalTitle">Новый тег</h2>
+      <button class="icon-btn" data-close title="Закрыть"><svg class="ic"><use href="#i-x"/></svg></button>
+    </div>
+    <form class="form" id="tagForm" novalidate>
+      <label class="field">
+        <span class="field-label">Название</span>
+        <input class="input" id="fTagName" type="text" placeholder="Например, работа или важное" autocomplete="off" maxlength="40">
+      </label>
+      <div class="field">
+        <span class="field-label">Цвет</span>
+        <div class="color-grid" id="tagColors"></div>
+      </div>
+      <div class="form-error" id="tagError" role="alert"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn-secondary" data-close>Отмена</button>
+        <button type="submit" class="btn-primary">Сохранить</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ================= МОДАЛКА: ГЕНЕРАТОР ================= -->
+<div class="backdrop" id="generatorModal">
+  <div class="modal">
+    <div class="modal-head">
+      <h2>Генератор паролей</h2>
+      <button class="icon-btn" data-close title="Закрыть"><svg class="ic"><use href="#i-x"/></svg></button>
+    </div>
+
+    <div class="gen-preview">
+      <code id="genPreview">—</code>
+      <button class="icon-btn" id="genCopy" title="Скопировать"><svg class="ic"><use href="#i-copy"/></svg></button>
+    </div>
+
+    <div class="field">
+      <div class="range-head">
+        <span class="field-label">Длина</span>
+        <span class="range-value" id="genLengthValue">20</span>
+      </div>
+      <input class="range" id="genLength" type="range" min="8" max="64" step="1" value="20">
+    </div>
+
+    <div class="gen-options">
+      <label class="check"><input type="checkbox" id="genLower" checked> Строчные</label>
+      <label class="check"><input type="checkbox" id="genUpper" checked> Заглавные</label>
+      <label class="check"><input type="checkbox" id="genDigits" checked> Цифры</label>
+      <label class="check"><input type="checkbox" id="genSymbols" checked> Символы</label>
+      <label class="check"><input type="checkbox" id="genExcludeSimilar" checked> Без похожих (l, 1, I, O, 0)</label>
+    </div>
+
+    <div class="strength" id="genStrengthPanel">
+      <div class="strength-head">
+        <div class="strength-bars" id="genStrengthBars"><i></i><i></i><i></i><i></i></div>
+        <span class="strength-score" id="genStrengthScore">Оценка 0/4</span>
+      </div>
+      <div class="strength-meta">
+        <span class="strength-label" id="genStrengthLabel">—</span>
+        <span class="strength-time" id="genStrengthTime"></span>
+      </div>
+      <div class="strength-warning" id="genStrengthWarning" hidden></div>
+      <ul class="strength-tips" id="genStrengthTips"></ul>
+    </div>
+
+    <div class="form-error" id="genError" role="alert"></div>
+    <div class="modal-actions">
+      <button class="btn-secondary" id="genGenerate">Сгенерировать</button>
+      <button class="btn-primary" id="genUse">Использовать</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= МОДАЛКА: ИСТОРИЯ ================= -->
+<div class="backdrop" id="historyModal">
+  <div class="modal">
+    <div class="modal-head">
+      <h2>История паролей</h2>
+      <button class="icon-btn" data-close title="Закрыть"><svg class="ic"><use href="#i-x"/></svg></button>
+    </div>
+    <p class="modal-sub" id="historySub">Предыдущие версии пароля. Старые версии хранятся в зашифрованном виде.</p>
+    <div class="history-list" id="historyList"></div>
+  </div>
+</div>
+
+<!-- ================= МОДАЛКА: НАСТРОЙКИ ================= -->
+<div class="backdrop" id="settingsModal">
+  <div class="modal modal-lg settings-modal">
+    <div class="modal-head">
+      <h2>Настройки</h2>
+      <button class="icon-btn" data-close title="Закрыть"><svg class="ic"><use href="#i-x"/></svg></button>
+    </div>
+
+    <div class="settings">
+      <section class="settings-section">
+        <h3>Внешний вид</h3>
+        <div class="setting-row">
+          <div class="setting-copy">
+            <div class="setting-title">Тема</div>
+            <div class="setting-sub">Светлая, тёмная или как в системе</div>
+          </div>
+          <div class="segmented" id="themeControl" role="group" aria-label="Тема">
+            <button type="button" data-theme="light">Светлая</button>
+            <button type="button" data-theme="dark">Тёмная</button>
+            <button type="button" data-theme="system">Системная</button>
+          </div>
+        </div>
+
+        <div class="setting-row">
+          <div class="setting-copy">
+            <div class="setting-title">Цвет акцента</div>
+            <div class="setting-sub">Кнопки, активные элементы и фокус</div>
+          </div>
+          <div class="accent-palette" id="accentPalette" role="group" aria-label="Цвет акцента">
+            <button type="button" class="accent-swatch" data-accent="#007AFF" style="--swatch:#007AFF" aria-label="Синий"></button>
+            <button type="button" class="accent-swatch" data-accent="#34C759" style="--swatch:#34C759" aria-label="Зелёный"></button>
+            <button type="button" class="accent-swatch" data-accent="#FF9500" style="--swatch:#FF9500" aria-label="Оранжевый"></button>
+            <button type="button" class="accent-swatch" data-accent="#AF52DE" style="--swatch:#AF52DE" aria-label="Фиолетовый"></button>
+            <button type="button" class="accent-swatch" data-accent="#FF2D55" style="--swatch:#FF2D55" aria-label="Розовый"></button>
+            <button type="button" class="accent-swatch" data-accent="#FF3B30" style="--swatch:#FF3B30" aria-label="Красный"></button>
+            <button type="button" class="accent-swatch" data-accent="#00C7BE" style="--swatch:#00C7BE" aria-label="Бирюзовый"></button>
+            <button type="button" class="accent-swatch" data-accent="#5856D6" style="--swatch:#5856D6" aria-label="Индиго"></button>
+          </div>
+        </div>
+
+       
+      </section>
+
+      <section class="settings-section">
+        <h3>Безопасность</h3>
+        <div class="setting-row">
+          <div class="setting-copy">
+            <div class="setting-title">PIN-код</div>
+            <div class="setting-sub" id="pinStatusText">Не задан</div>
+          </div>
+          <button type="button" class="switch" id="pinToggle" role="switch" aria-checked="false" aria-label="PIN-код"></button>
+        </div>
+        <div class="pin-info" id="pinInfo"></div>
+
+        <div class="setting-row">
+          <div class="setting-copy">
+            <div class="setting-title">Блокировать при сворачивании</div>
+            <div class="setting-sub">Запрашивать PIN при возврате в окно</div>
+          </div>
+          <button type="button" class="switch" id="minimizeToggle" role="switch" aria-checked="true" aria-label="Блокировка при сворачивании"></button>
+        </div>
+      </section>
+
+      <section class="settings-section">
+        <h3>Буфер обмена</h3>
+        <div class="setting-row">
+          <div class="setting-copy">
+            <div class="setting-title">Очищать после копирования</div>
+            <div class="setting-sub">Только если в буфере всё ещё ваш пароль</div>
+          </div>
+          <select class="input select-compact" id="clipboardSelect">
+            <option value="0">Никогда</option>
+            <option value="15">15 секунд</option>
+            <option value="30">30 секунд</option>
+            <option value="60">60 секунд</option>
+            <option value="120">120 секунд</option>
+          </select>
+        </div>
+      </section>
+
+      <section class="settings-section">
+        <h3>Теги</h3>
+        <div class="tag-manage" id="tagManage"></div>
+        <button type="button" class="btn-secondary btn-small" id="settingsAddTag"><svg class="ic"><use href="#i-plus"/></svg> Новый тег</button>
+      </section>
+
+      <section class="settings-section">
+        <h3>Данные</h3>
+        <div class="settings-actions">
+          <button type="button" class="btn-secondary" id="exportBtn"><svg class="ic"><use href="#i-download"/></svg> Резервная копия</button>
+          <button type="button" class="btn-secondary" id="importBtn"><svg class="ic"><use href="#i-upload"/></svg> Импорт старого JSON</button>
+          <input id="importFile" type="file" accept=".json,application/json" hidden>
+        </div>
+        <div class="data-path" id="dataPath"></div>
+      </section>
+
+      <section class="settings-section about">
+        <h3>О приложении</h3>
+        <div class="about-row"><span>Версия</span><span id="appVersion">2.0</span></div>
+        <div class="about-row"><span>Шифрование</span><span>AES-256-GCM · Argon2id</span></div>
+        <div class="about-row"><span>Оценка паролей</span><span>zxcvbn, локально</span></div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<!-- ================= МОДАЛКА: PIN ================= -->
+<div class="backdrop" id="pinModal">
+  <div class="modal modal-sm">
+    <div class="modal-head">
+      <h2 id="pinModalTitle">PIN-код</h2>
+      <button class="icon-btn" data-close title="Закрыть"><svg class="ic"><use href="#i-x"/></svg></button>
+    </div>
+    <p class="modal-sub" id="pinModalDesc"></p>
+    <form class="form" id="pinSettingsForm" novalidate>
+      <label class="field" id="currentPinField" hidden>
+        <span class="field-label" id="currentPinLabel">Текущий PIN</span>
+        <input class="input pin-input" id="pinCurrent" type="password" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="••••">
+      </label>
+      <div class="field" id="masterFallbackField" hidden>
+        <label class="check"><input type="checkbox" id="useMasterForPin"> Ввести мастер-пароль вместо PIN</label>
+        <input class="input" id="pinMasterPassword" type="password" autocomplete="current-password" placeholder="Мастер-пароль" hidden>
+      </div>
+      <label class="field" id="newPinField" hidden>
+        <span class="field-label">Новый PIN</span>
+        <input class="input pin-input" id="pinNew" type="password" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="4–8 цифр">
+      </label>
+      <label class="field" id="newPinRepeatField" hidden>
+        <span class="field-label">Повторите PIN</span>
+        <input class="input pin-input" id="pinNewRepeat" type="password" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="Ещё раз">
+      </label>
+      <label class="field" id="pinHintField" hidden>
+        <span class="field-label">Подсказка <em>необязательно</em></span>
+        <input class="input" id="pinHintInput" type="text" maxlength="120" placeholder="Не должна содержать сам PIN" autocomplete="off">
+      </label>
+      <div class="form-error" id="pinSettingsError" role="alert"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn-secondary" data-close>Отмена</button>
+        <button type="submit" class="btn-primary" id="pinSettingsSubmit">Сохранить</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ================= МОДАЛКА: ПОДТВЕРЖДЕНИЕ ================= -->
+<div class="backdrop" id="confirmModal">
+  <div class="modal modal-sm">
+    <div class="modal-head">
+      <h2 id="confirmTitle">Удалить?</h2>
+      <button class="icon-btn" id="confirmX" title="Закрыть"><svg class="ic"><use href="#i-x"/></svg></button>
+    </div>
+    <div class="confirm-body">
+      <div class="confirm-icon"><svg class="ic"><use href="#i-alert"/></svg></div>
+      <p id="confirmText">Действие нельзя отменить.</p>
+    </div>
+    <div class="modal-actions">
+      <button type="button" class="btn-secondary" id="confirmCancel">Отмена</button>
+      <button type="button" class="btn-danger" id="confirmOk">Удалить</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status">
+  <span class="toast-icon" id="toastIc"><svg class="ic"><use href="#i-check"/></svg></span>
+  <span id="toastText">Готово</span>
+</div>
+
+<script src="assets/icons.js"></script>
+<script src="vendor/sortable.min.js"></script>
+<script src="script.js"></script>
+</body>
+</html>
