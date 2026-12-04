@@ -9,6 +9,8 @@
 
 <img src="screen1.png" alt="Главный экран" width="80%">
 
+<img src="screen2.jpg" alt="Настройки" width="80%">
+
 ## 🚀 Запуск
 1. Скачайте последнюю версию из раздела [Releases](../../releases).
 2. Распакуйте архив.
